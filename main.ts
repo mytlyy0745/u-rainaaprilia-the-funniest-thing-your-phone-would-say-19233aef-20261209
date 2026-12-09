@@ -18,7 +18,7 @@
 //   5. Survives a second read — 158 characters, short enough to
 //      remember, sharp enough to repeat to someone else the same day.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 // The whole entry, as one literal line. Kept as a single constant so
 // there is no way for the rendering to drift between runs.
@@ -47,4 +47,13 @@ function validate(line: string): void {
 validate(ENTRY_LINE);
 mkdirSync("/output", { recursive: true });
 writeFileSync(GATE.file, ENTRY_LINE, { encoding: "utf8" });
+// Revision pass (2026-12-09): read the file back and prove the bytes on
+// disk are exactly the literal above. A truncated write, a wrong
+// encoding, or a stray newline would otherwise slip through silently —
+// the program must fail loudly instead of submitting a broken entry.
+// This guard changes nothing about the output: it only verifies it.
+const written = readFileSync(GATE.file, { encoding: "utf8" });
+if (written !== ENTRY_LINE) {
+  throw new Error("read-back mismatch: /output/entry.txt differs from ENTRY_LINE");
+}
 console.log(`wrote ${[...ENTRY_LINE].length} chars to ${GATE.file}`);
